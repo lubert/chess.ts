@@ -8,7 +8,8 @@ export const REGEXP_MOVE =
  * Extract key and value from header in one match. Whitespace is tolerated
  * around the brackets and the key, since exporters emit e.g. [ Event "x" ].
  */
-export const REGEXP_HEADER = /^\s*\[\s*([A-Z][A-Za-z]*)\s+"(.*)"\s*\]\s*$/
+export const REGEXP_HEADER =
+  /^\s*\[\s*([A-Za-z0-9][A-Za-z0-9_]*)\s+"(.*)"\s*\]\s*$/
 
 /**
  * Extract nag

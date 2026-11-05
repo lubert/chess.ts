@@ -1340,3 +1340,18 @@ describe('black move numbers follow the PGN export rule', () => {
     )
   })
 })
+
+describe('header tag names', () => {
+  it('keeps names with lower case, digits and underscores (PGN 8.1.1)', () => {
+    const chess = new Chess()
+    chess.loadPgn(
+      '[Event "E"]\n[pcm_error "Another blunder"]\n[Clock2 "x"]\n[Result "*"]\n\n1. e4 *',
+    )
+    expect(chess.header).toMatchObject({
+      Event: 'E',
+      pcm_error: 'Another blunder',
+      Clock2: 'x',
+    })
+    expect(chess.pgn()).toContain('[pcm_error "Another blunder"]')
+  })
+})
