@@ -1439,6 +1439,7 @@ export class Chess {
     clone._currentNode =
       clone._tree.fetch(this._currentNode.indices) || clone._tree
     clone.header = { ...this.header }
+    clone._chess960 = this._chess960
     return clone
   }
 

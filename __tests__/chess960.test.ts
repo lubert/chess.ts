@@ -899,4 +899,15 @@ describe('Chess960 / X-FEN', () => {
       expect(chess.chess960).toBe(true)
     })
   })
+
+  describe('clone', () => {
+    it('keeps the variant, so castling encodes the same', () => {
+      const chess = new Chess('4k3/8/8/8/8/8/8/4K2R w K - 0 1', {
+        chess960: true,
+      })
+      const clone = chess.clone()
+      expect(clone.chess960).toBe(true)
+      expect(clone.moveToUci({ from: 'e1', to: 'g1' })).toBe('e1h1')
+    })
+  })
 })
