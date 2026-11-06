@@ -30,10 +30,10 @@
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.56.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.1.0",
     "eslint-config-prettier": "^9.1.0",
+    "husky": "^9.1.7",
     "jest": "^29.7.0",
+    "lint-staged": "^16.1.0",
     "prettier": "^3.2.5",
     "ts-jest": "^29.1.2",
     "ts-node": "^10.9.2",
@@ -60,6 +60,6 @@
     ]
   },
   "dependencies": {
-    "treenode.ts": "^0.9.0"
+    "treenode.ts": "^0.10.0"
   }
 }
