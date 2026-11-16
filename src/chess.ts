@@ -122,7 +122,11 @@ export class Chess {
     return this._chess960
   }
 
-  /** @public */
+  /**
+   * The live board of the current node: read it, never write through it (a
+   * write skips {@link Chess.revision} and leaves the cached FEN stale).
+   * @public
+   */
   public get state(): Readonly<BoardState> {
     return this.boardState
   }
@@ -1250,8 +1254,11 @@ export class Chess {
     const node = this.getNode(key)
     if (!node) return false
 
-    node.model.startingComment = this.cleanComment(comment)
-    this.markChanged()
+    const cleaned = this.cleanComment(comment)
+    if (node.model.startingComment !== cleaned) {
+      node.model.startingComment = cleaned
+      this.markChanged()
+    }
     return true
   }
 
@@ -1265,6 +1272,7 @@ export class Chess {
     if (!node) return
 
     const comment = node.model.startingComment
+    if (comment === undefined) return
     delete node.model.startingComment
     this.markChanged()
     return comment
@@ -1311,8 +1319,11 @@ export class Chess {
     const node = this.getNode(key)
     if (!node) return false
 
-    node.model.comment = this.cleanComment(comment)
-    this.markChanged()
+    const cleaned = this.cleanComment(comment)
+    if (node.model.comment !== cleaned) {
+      node.model.comment = cleaned
+      this.markChanged()
+    }
     return true
   }
 
@@ -1344,6 +1355,7 @@ export class Chess {
     if (!node) return
 
     const comment = node.model.comment
+    if (comment === undefined) return
     delete node.model.comment
     this.markChanged()
     return comment
@@ -1364,15 +1376,18 @@ export class Chess {
    * ```
    */
   public deleteComments(): void {
+    let changed = false
     this._tree.breadth(({ model }) => {
       if (model.comment) {
         delete model.comment
+        changed = true
       }
       if (model.startingComment) {
         delete model.startingComment
+        changed = true
       }
     })
-    this.markChanged()
+    if (changed) this.markChanged()
   }
 
   /**
@@ -1404,8 +1419,13 @@ export class Chess {
     const node = this.getNode(key)
     if (!node) return false
 
-    node.model.nags = [...nags]
-    this.markChanged()
+    const old = node.model.nags
+    const same =
+      old?.length === nags.length && nags.every((n, i) => n === old[i])
+    if (!same) {
+      node.model.nags = [...nags]
+      this.markChanged()
+    }
     return true
   }
 
@@ -1413,7 +1433,8 @@ export class Chess {
     const node = this.getNode(key)
     if (!node) return
 
-    return node.model.nags || []
+    // A copy: edits to it must not reach the game without a revision bump.
+    return node.model.nags ? [...node.model.nags] : []
   }
 
   /**
