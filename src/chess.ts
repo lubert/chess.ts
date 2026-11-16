@@ -61,6 +61,9 @@ import {
   NodeState,
 } from './state'
 
+// Shared by every instance, so a new or cloned game never reuses a number.
+let lastRevision = 0
+
 /** @public */
 export type ChessOptions = {
   chess960?: boolean
@@ -77,6 +80,9 @@ export class Chess {
   // Declared per load(): each position states its own variant.
   /** @internal */
   private _chess960: boolean = false
+
+  /** @internal */
+  private _revision = ++lastRevision
 
   /** @public */
   public header: HeaderMap = {}
@@ -138,6 +144,24 @@ export class Chess {
     return this._currentNode
   }
 
+  /**
+   * Changes whenever the tree or a node's content changes, never for a move of
+   * the cursor alone. Unique across instances. Headers are not counted.
+   * @public
+   */
+  public get revision(): number {
+    return this._revision
+  }
+
+  /**
+   * Bumps {@link Chess.revision}: call after editing nodes through `.model`
+   * or the tree directly.
+   * @public
+   */
+  public markChanged(): void {
+    this._revision = ++lastRevision
+  }
+
   /** @public */
   public setCurrentNode(key?: string | number[]): boolean {
     const node = this.getNode(key)
@@ -154,6 +178,7 @@ export class Chess {
 
   protected set boardState(state: Readonly<BoardState>) {
     this._currentNode.model.boardState = state
+    this.markChanged()
   }
 
   /** @internal **/
@@ -187,6 +212,7 @@ export class Chess {
     this._chess960 = options?.chess960 ?? isChess960State(boardState)
     this._tree = new TreeNode<NodeModel>(new NodeState({ boardState }))
     this._currentNode = this._tree
+    this.markChanged()
     this.updateSetup()
     return true
   }
@@ -207,6 +233,7 @@ export class Chess {
     )
     if (!keepHeaders) this.header = {}
     this._currentNode = this._tree
+    this.markChanged()
     // An empty board declares no variant, same as any other position.
     this._chess960 = false
     this.updateSetup()
@@ -761,6 +788,7 @@ export class Chess {
     const { tree, currentNode, header } = loadPgn(pgn, options)
     this._tree = tree
     this._currentNode = currentNode
+    this.markChanged()
     this.header = header
     const variant = header.Variant?.toLowerCase()
     // Assign, don't set: a standard game loaded after a 960 one must clear the
@@ -1223,6 +1251,7 @@ export class Chess {
     if (!node) return false
 
     node.model.startingComment = this.cleanComment(comment)
+    this.markChanged()
     return true
   }
 
@@ -1237,6 +1266,7 @@ export class Chess {
 
     const comment = node.model.startingComment
     delete node.model.startingComment
+    this.markChanged()
     return comment
   }
 
@@ -1282,6 +1312,7 @@ export class Chess {
     if (!node) return false
 
     node.model.comment = this.cleanComment(comment)
+    this.markChanged()
     return true
   }
 
@@ -1314,6 +1345,7 @@ export class Chess {
 
     const comment = node.model.comment
     delete node.model.comment
+    this.markChanged()
     return comment
   }
 
@@ -1340,6 +1372,7 @@ export class Chess {
         delete model.startingComment
       }
     })
+    this.markChanged()
   }
 
   /**
@@ -1351,6 +1384,7 @@ export class Chess {
     const node = this.getNode(key)
     if (!node || !node.parent) return false
     node.drop()
+    this.markChanged()
     return true
   }
 
@@ -1361,6 +1395,7 @@ export class Chess {
     node.model.nags = node.model.nags || []
     if (!node.model.nags.includes(nag)) {
       node.model.nags.push(nag)
+      this.markChanged()
     }
     return true
   }
@@ -1370,6 +1405,7 @@ export class Chess {
     if (!node) return false
 
     node.model.nags = [...nags]
+    this.markChanged()
     return true
   }
 
@@ -1440,6 +1476,7 @@ export class Chess {
       clone._tree.fetch(this._currentNode.indices) || clone._tree
     clone.header = { ...this.header }
     clone._chess960 = this._chess960
+    clone.markChanged()
     return clone
   }
 
@@ -1502,6 +1539,7 @@ export class Chess {
     // Otherwise append at end as a variation
     const insertIndex = asVariation ? undefined : 0
     this._currentNode = parent.addModel(model, insertIndex)
+    this.markChanged()
   }
 
   /** @internal */
@@ -1518,6 +1556,7 @@ export class Chess {
     const node = this.getNode(key)
     if (node && canPromote(node)) {
       node.parent!.swap(node.index, node.index - 1)
+      this.markChanged()
     }
   }
 
@@ -1528,6 +1567,7 @@ export class Chess {
     const node = this.getNode(key)
     if (node && canDemote(node)) {
       node.parent!.swap(node.index, node.index + 1)
+      this.markChanged()
     }
   }
 
@@ -1550,6 +1590,7 @@ export class Chess {
 
       if (ancestor && ancestor.children.length > 1) {
         childLeadingToAncestor.drop()
+        this.markChanged()
       }
     }
   }
@@ -1560,6 +1601,9 @@ export class Chess {
     const node = this.getNode(key)
     // Iterated over a copy: drop() splices the array being walked, so forEach
     // would skip every second child and leave stray variations behind.
-    if (node) [...node.children].forEach((child) => child.drop())
+    if (node?.children.length) {
+      ;[...node.children].forEach((child) => child.drop())
+      this.markChanged()
+    }
   }
 }
