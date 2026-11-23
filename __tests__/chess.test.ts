@@ -221,6 +221,21 @@ describe('.moves', () => {
       expect(chess.sanMoves()).not.toContain('dxe6')
     })
 
+    it("generates no ep capture when the pushed pawn's start square is occupied", () => {
+      // e7 holds a rook, so black cannot have just played e7-e5
+      const white = new Chess('8/4r3/8/k3pP1N/8/8/4q3/N1R3KR w - e6 30 113')
+      expect(white.sanMoves()).not.toContain('fxe6')
+      const black = new Chess('4k3/8/8/8/3Pp3/8/3N4/4K3 b - d3 0 1')
+      expect(black.sanMoves()).not.toContain('exd3')
+      // the same squares with the start square empty keep the capture
+      expect(
+        new Chess('8/8/8/k3pP1N/8/8/4q3/N1R3KR w - e6 0 113').sanMoves(),
+      ).toContain('fxe6')
+      expect(
+        new Chess('4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 1').sanMoves(),
+      ).toContain('exd3')
+    })
+
     it('generates no ep capture onto an occupied square', () => {
       const chess = new Chess(
         'rnbqkbnr/pppp1ppp/8/3Pp3/8/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 3',

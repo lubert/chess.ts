@@ -27,6 +27,11 @@ describe('getFen', () => {
       expect(chess.fen()).toContain(' - ')
     })
 
+    it("omits an ep square whose pushed pawn's start square is occupied", () => {
+      const chess = new Chess('8/4r3/8/k3pP1N/8/8/4q3/N1R3KR w - e6 30 113')
+      expect(chess.fen()).toEqual('8/4r3/8/k3pP1N/8/8/4q3/N1R3KR w - - 30 113')
+    })
+
     it('does not mutate the board when emitting the ep square', () => {
       const chess = new Chess(
         'rnbqkbnr/pppp1ppp/8/3Pp3/8/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 3',

@@ -190,6 +190,9 @@ export function isEpCaptureAvailable(state: BoardState): boolean {
   if (state.ep_square === EMPTY) return false
   /* the landing square must be empty, else we'd capture onto our own piece */
   if (state.board[state.ep_square]) return false
+  /* and the pushed pawn's start square, else no double push made this square */
+  if (state.board[state.ep_square + (state.turn === WHITE ? -16 : 16)])
+    return false
   const encoded = state.board[epCapturedPawnSquare(state)]
   return (
     !!encoded &&
